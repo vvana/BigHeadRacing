@@ -27,10 +27,31 @@ const DETACH_POP := 5.0       # пинок мячу при перехвате, �
 ## сопротивления. 0.8 — перехватчику на полном ходу хватает поля.
 const CARRY_SLOW := 0.8
 
+## Отбор В ЛОБ (16.11, «чтобы выиграть, достаточно давить вперёд»): раньше
+## мяч у носа был ЩИТОМ — защитник, выехавший навстречу, бил в мяч, а мяч
+## отлипал только от удара по кузову ведущего; серво-магнит продавливал
+## защитника, и ведущий доезжал до ворот по прямой. Теперь касание мяча
+## машиной СОПЕРНИКА срывает ведение (и соперник может тут же подхватить
+## его своим носом). Сразу после захвата — короткая неприкосновенность,
+## а машина, у которой только что отобрали мяч (_no_grab), отбирать в лоб
+## не может: иначе мяч прыгал бы между двумя носами каждый кадр.
+const STEAL_GUARD := 0.25     # после захвата мяч не отбирается касанием, с
+const STEAL_POP := 4.0        # мяч от отбора отскакивает от ведущего, м/с
+
+## Удар (16.11): у ведущего кнопка оружия БЬЁТ мячом по курсу — гол можно
+## забить издалека, а не только завезти в сетку. Ударившему коротко
+## липнуть нельзя, иначе он тут же поймал бы свой удар носом.
+const SHOT_SPEED := 27.0      # скорость мяча после удара (плюс ход машины), м/с
+const SHOT_UP := 1.6          # лёгкий подброс удара, м/с
+const SHOT_NO_GRAB := 0.5
+
 var last_touch: Car = null    # кто коснулся последним (автор гола)
 var carrier: Car = null       # кто ведёт мяч (примагничен к его носу)
+## Car -> номер команды (заполняет Soccer). Пусто — все чужие (стенды).
+var team_of := {}
 var _kick_mute := {}          # Car -> время до следующего пинка
 var _no_grab := {}            # Car -> время запрета повторного захвата
+var _guard := 0.0             # неприкосновенность свежего захвата, с
 
 # Пара положений тела для гладкого рендера (как у Car): тело шагает 60 Гц,
 # кадры рендера идут своим темпом — камера и метка держатся за visual_origin.
@@ -104,6 +125,7 @@ func _physics_process(delta: float) -> void:
 		_no_grab[c] -= delta
 		if _no_grab[c] <= 0.0:
 			_no_grab.erase(c)
+	_guard = maxf(0.0, _guard - delta)
 
 	if carrier != null:
 		_drive_carried()
@@ -154,6 +176,7 @@ func _try_grab(car: Car) -> bool:
 	carrier = car
 	car.carry_slow = CARRY_SLOW
 	last_touch = car
+	_guard = STEAL_GUARD
 	FlashFx.spawn(get_parent(), global_position, 0.5, Color(0.55, 0.9, 1.0))
 	return true
 
@@ -168,7 +191,11 @@ func _drive_carried() -> void:
 		return
 	for body in carrier.get_colliding_bodies():
 		var hitter := body as Car
-		if hitter != null and hitter != carrier:
+		# Свежий захват (_guard) и таран машиной, у которой мяч только что
+		# отобрали (_no_grab), ведение не срывают: после отбора в лоб машины
+		# стоят нос в нос, и без этого мяч прыгал бы туда-обратно.
+		if hitter != null and hitter != carrier and _guard <= 0.0 \
+				and not _no_grab.has(hitter):
 			var fwd_c := -carrier.global_transform.basis.z
 			fwd_c.y = 0.0
 			var from_hitter := carrier.global_position - hitter.global_position
@@ -199,6 +226,30 @@ func _drive_carried() -> void:
 			if pop.length_squared() > 1e-4:
 				linear_velocity += pop.normalized() * DETACH_POP
 			return
+	# Отбор в лоб: соперник коснулся самого МЯЧА (см. STEAL_GUARD).
+	if _guard <= 0.0:
+		for body in get_colliding_bodies():
+			var tackler := body as Car
+			if tackler == null or tackler == carrier or _no_grab.has(tackler) \
+					or not tackler.alive or tackler.is_ghost() \
+					or not _is_rival(tackler, carrier):
+				continue
+			var carrier_v := carrier.linear_velocity
+			_release()
+			last_touch = tackler
+			var away := global_position - tackler.global_position
+			away.y = 0.0
+			# Мяч гасит ход ведущего и отскакивает к отбирающему вбок-назад
+			# от ведущего — дальше его подхватывает нос отбирающего.
+			linear_velocity = carrier_v * 0.3
+			var to_tackler := tackler.global_position - global_position
+			to_tackler.y = 0.0
+			if to_tackler.length_squared() > 1e-4:
+				linear_velocity += to_tackler.normalized() * STEAL_POP
+			elif away.length_squared() > 1e-4:
+				linear_velocity += away.normalized() * STEAL_POP
+			FlashFx.spawn(get_parent(), global_position, 0.6, Color(1.0, 0.6, 0.2))
+			return
 	var fwd := -carrier.global_transform.basis.z
 	fwd.y = 0.0
 	if fwd.length_squared() < 1e-6:
@@ -221,6 +272,44 @@ func _drive_carried() -> void:
 ## Отпустить мяч от ведущего (зовёт и Projectile при попадании ракеты).
 func release() -> void:
 	_release()
+
+
+## Машины разных команд? Без таблицы команд (стенды) — все соперники.
+func _is_rival(a: Car, b: Car) -> bool:
+	if not team_of.has(a) or not team_of.has(b):
+		return true
+	return team_of[a] != team_of[b]
+
+
+## Удар ведущего по курсу машины (кнопка оружия с мячом, см. SHOT_*).
+## dir_override — куда бить (боты целятся в угол), иначе — по носу.
+## Возвращает false, если car мяч не ведёт.
+func shoot(car: Car, dir_override := Vector3.ZERO) -> bool:
+	if car == null or carrier != car:
+		return false
+	var fwd := -car.global_transform.basis.z
+	fwd.y = 0.0
+	if dir_override.length_squared() > 1e-4:
+		fwd = dir_override
+		fwd.y = 0.0
+	if fwd.length_squared() < 1e-6:
+		return false
+	fwd = fwd.normalized()
+	var car_v := car.linear_velocity
+	car_v.y = 0.0
+	_release()
+	_no_grab[car] = SHOT_NO_GRAB
+	_kick_mute[car] = SHOT_NO_GRAB
+	last_touch = car
+	# Ход машины вдоль удара добавляется (с разгона удар сильнее), боковой —
+	# нет: мяч летит туда, куда смотрит нос.
+	var v := fwd * (SHOT_SPEED + maxf(0.0, car_v.dot(fwd)) * 0.5)
+	v.y = SHOT_UP
+	# Мяч и так у носа (якорь магнита) — не телепортируем: у борта
+	# телепорт мог бы засунуть его в стену.
+	linear_velocity = v.limit_length(MAX_SPEED)
+	FlashFx.spawn(get_parent(), global_position, 0.7, Color(1.0, 1.0, 0.6))
+	return true
 
 
 func _release() -> void:
@@ -248,3 +337,4 @@ func reset_to(pos: Vector3) -> void:
 		carrier.carry_slow = 1.0
 	carrier = null
 	_no_grab.clear()
+	_guard = 0.0

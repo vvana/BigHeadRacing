@@ -2020,6 +2020,9 @@ func _player_control(delta: float, on_ground: bool) -> void:
 		return
 	if Input.is_action_just_pressed("fire") \
 			or Input.is_action_just_pressed("drop"):
+		# Футбол: с мячом у носа кнопка оружия — УДАР (Soccer.try_kick).
+		if race != null and race.has_method("try_kick") and race.try_kick(self):
+			return
 		use_weapon()
 
 

@@ -53,6 +53,25 @@ const FIELD_GRIP := 150.0
 const REACT_MIN := 0.35
 const REACT_MAX := 0.9
 var _react_time: Array[float] = []
+## Ввод мяча по очереди (16.11, «достаточно давить вперёд»): раньше на
+## КАЖДОМ кикоффе нападающий игрока стоял в 6 м от мяча, а боты трогались
+## с задержкой REACT_* — игрок всегда первым забирал мяч и вёз его в
+## ворота. Теперь вводит одна команда (первый раз — жребий, дальше —
+## пропустившая гол), нападающий другой стоит за центральным кругом, а
+## боты вводящей команды трогаются быстрее.
+const KICKOFF_AWAY_X := 12.0      # нападающий НЕ вводящей команды (круг — 8.35 м)
+const REACT_KICKOFF_MIN := 0.1
+const REACT_KICKOFF_MAX := 0.3
+var _kickoff_team := 0
+## Удар ботов (см. SoccerBall.shoot): с какой дистанции до ворот бьют,
+## насколько точно нос должен смотреть в угол и сколько секунд ведут мяч,
+## прежде чем решиться (иначе бот бил бы в тот же кадр, что подхватил).
+const SHOT_RANGE := 30.0
+const SHOT_AIM_TOL := 0.22        # рад, ~13°
+const SHOT_ERROR := 0.07          # разброс удара бота, рад (~4°)
+const PRESS_DIST := 7.0           # соперник ближе — бот отдаёт мяч ударом
+var _carry_time: Array[float] = []
+var _shot_wait: Array[float] = []
 # План команды на кадр: кто гонится за мячом, кто страхует (см. _team_plan).
 var _plan_frame := -1
 var _plan := {}
@@ -125,6 +144,7 @@ func _ready() -> void:
 	add_child(_ball)
 	_ball.global_position = _arena.ball_spawn()
 
+	_kickoff_team = randi() % 2   # первый ввод — жребий
 	_spawn_cars()
 
 	var cam := IsoCamera.new()
@@ -187,9 +207,15 @@ func _spawn_cars() -> void:
 			car.soccer_brain = self
 			car.max_speed += randf_range(-1.0, 1.0)
 			car.engine_power += randf_range(-6.0, 6.0)
-			car.ai_rubber = randf_range(0.9, 0.99)   # боты чуть медленнее
-		car.transform = _arena.kickoff_car(i)
+			# Боты чуть медленнее игрока, но разрыв меньше прежнего
+			# (0.9-0.99): от защиты, выехавшей навстречу, уже не уехать
+			# по прямой (16.11).
+			car.ai_rubber = randf_range(0.95, 1.0)
+		car.transform = _kickoff_transform(i)
 		add_child(car)
+		_ball.team_of[car] = 0 if i < TEAM_SIZE else 1
+		_carry_time.append(0.0)
+		_shot_wait.append(0.0)
 		_set_car_model(car, ids[i])
 		_attach_team_ring(car, 0 if i < TEAM_SIZE else 1)
 		_cars.append(car)
@@ -327,9 +353,30 @@ func _pop_count(txt: String, color: Color) -> void:
 func _set_controls(on: bool) -> void:
 	for i in _cars.size():
 		_cars[i].controls_enabled = on
-		# Свисток: боты трогаются с человеческой задержкой (см. REACT_*).
+		# Свисток: боты трогаются с человеческой задержкой (см. REACT_*),
+		# вводящая мяч команда — быстрее (см. KICKOFF_*).
 		if on and i != 0:
-			_react_time[i] = randf_range(REACT_MIN, REACT_MAX)
+			var kicking := (0 if i < TEAM_SIZE else 1) == _kickoff_team
+			_react_time[i] = randf_range(REACT_KICKOFF_MIN, REACT_KICKOFF_MAX) \
+					if kicking else randf_range(REACT_MIN, REACT_MAX)
+
+
+## Кикофф-точка машины i с учётом того, кто вводит мяч: нападающий
+## НЕ вводящей команды отходит за центральный круг (KICKOFF_AWAY_X).
+func _kickoff_transform(i: int) -> Transform3D:
+	var xf := _arena.kickoff_car(i)
+	var team := 0 if i < TEAM_SIZE else 1
+	if i % TEAM_SIZE == 0 and team != _kickoff_team:
+		xf.origin.x = -KICKOFF_AWAY_X if team == 0 else KICKOFF_AWAY_X
+	return xf
+
+
+## Удар игрока: кнопка оружия, пока мяч у носа (Car._player_control).
+## true — удар состоялся, оружие не тратится.
+func try_kick(car: Car) -> bool:
+	if _state != State.PLAY or _ball == null:
+		return false
+	return _ball.shoot(car)
 
 
 func _physics_process(delta: float) -> void:
@@ -353,6 +400,14 @@ func _physics_process(delta: float) -> void:
 			_tick_bot_weapons(delta)
 			for i in range(1, _cars.size()):
 				_react_time[i] = maxf(0.0, _react_time[i] - delta)
+				# Сколько бот уже ведёт мяч; на новом захвате — своя пауза
+				# перед ударом (см. SHOT_*).
+				if _ball.carrier == _cars[i]:
+					if _carry_time[i] == 0.0:
+						_shot_wait[i] = randf_range(0.3, 1.0)
+					_carry_time[i] += delta
+				else:
+					_carry_time[i] = 0.0
 		State.GOAL_PAUSE:
 			_pause_left -= delta
 			if _pause_left <= 0.0:
@@ -394,6 +449,7 @@ func _update_ball_arrow() -> void:
 
 func _on_goal(team: int) -> void:
 	_score[team] += 1
+	_kickoff_team = 1 - team   # вводит пропустившая команда
 	_state = State.GOAL_PAUSE
 	_pause_left = GOAL_PAUSE
 	_set_controls(false)
@@ -432,7 +488,7 @@ func _kickoff() -> void:
 
 func _respawn_car(i: int) -> void:
 	var car := _cars[i]
-	car.transform = _arena.kickoff_car(i)
+	car.transform = _kickoff_transform(i)
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO
 	car.reset_speed_memory()
@@ -777,6 +833,11 @@ func ai_drive(car: Car) -> Vector2:
 		if holder == car or plan["chaser"] == car or holder_team == team:
 			# Гонюсь за мячом (или веду его, или эскортирую своего).
 			attack = true
+		elif plan["defender"] == car and _should_tackle(car, holder, team):
+			# Чужой ведущий едет на страхующего — встречаем В ЛОБ (касание
+			# мяча соперником срывает ведение, SoccerBall.STEAL_*). Раньше
+			# страхующий пятился перед ведущим до самых ворот.
+			attack = true
 		elif plan["defender"] == car:
 			# Страховка: между мячом и своими воротами, на своём фланге —
 			# сорвавшийся мяч или прорыв встретим по дороге к воротам.
@@ -793,6 +854,7 @@ func ai_drive(car: Car) -> Vector2:
 		if holder == car:
 			# Сам веду мяч — в дальний от вратаря угол чужих ворот.
 			target = _aim_point(team)
+			_bot_try_shot(car, i, team, target)
 		elif holder_team == team:
 			# Мяч ведёт СВОЙ: в корму его не таранить (паровозик заталкивал
 			# впередистоящего вместе с мячом прямо в ворота — жалоба 01.09),
@@ -931,6 +993,55 @@ func _team_plan(team: int) -> Dictionary:
 	return _plan[team]
 
 
+## Страхующему пора встречать ведущего соперника: тот ближе 18 м и
+## едет на нас, а мы — между ним и своими воротами (иначе это погоня
+## сзади, её ведёт chaser).
+func _should_tackle(car: Car, holder: Car, team: int) -> bool:
+	if holder == null or _ball.team_of.get(holder, -1) == team:
+		return false
+	var to_car := car.global_position - holder.global_position
+	to_car.y = 0.0
+	if to_car.length() > 18.0:
+		return false
+	var to_goal := _arena.goal_center(team) - holder.global_position
+	to_goal.y = 0.0
+	return to_car.dot(to_goal) > 0.0
+
+
+## Бот с мячом решает, бить ли (SoccerBall.shoot):
+## - по воротам — ближе SHOT_RANGE, нос смотрит в угол (SHOT_AIM_TOL),
+##   мяч ведёт уже дольше своей паузы _shot_wait;
+## - «отдать» — соперник вплотную перед носом, а нос смотрит в сторону
+##   чужих ворот: лучше выбить мяч вперёд, чем потерять в лоб.
+## Удар с разбросом SHOT_ERROR — боты не снайперы.
+func _bot_try_shot(car: Car, i: int, team: int, aim: Vector3) -> void:
+	if _carry_time[i] < _shot_wait[i]:
+		return
+	var fwd := -car.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 1e-6:
+		return
+	fwd = fwd.normalized()
+	var to_aim := aim - car.global_position
+	to_aim.y = 0.0
+	var dist := to_aim.length()
+	var err := randf_range(-SHOT_ERROR, SHOT_ERROR)
+	if dist < SHOT_RANGE and absf(fwd.signed_angle_to(to_aim, Vector3.UP)) \
+			< SHOT_AIM_TOL:
+		_ball.shoot(car, to_aim.normalized().rotated(Vector3.UP, err))
+		return
+	var attack_dir := _arena.goal_center(1 - team) - car.global_position
+	attack_dir.y = 0.0
+	if fwd.dot(attack_dir.normalized()) < 0.5:
+		return
+	for e in _enemy_cars(team):
+		var to_e := e.global_position - car.global_position
+		to_e.y = 0.0
+		if to_e.length() < PRESS_DIST and fwd.angle_to(to_e) < deg_to_rad(40.0):
+			_ball.shoot(car, fwd.rotated(Vector3.UP, err))
+			return
+
+
 ## Куда везти мяч команде team: в дальний от чужого вратаря угол створа
 ## (раньше — строго в центр ворот, прямо на вратаря).
 func _aim_point(team: int) -> Vector3:
@@ -982,9 +1093,15 @@ func _process(delta: float) -> void:
 	_update_ball_arrow()
 	if _speed_label and _car != null:
 		_speed_label.text = str(int(_car.speed_kmh()))
-		if _car.weapon != _last_weapon:
-			_last_weapon = _car.weapon
-			if _car.weapon >= 0:
+		# С мячом у носа кнопка оружия — удар (try_kick): слот так и пишет.
+		var carrying: bool = _ball != null and _ball.carrier == _car
+		var slot_key: int = -3 if carrying else _car.weapon
+		if slot_key != _last_weapon:
+			_last_weapon = slot_key
+			if carrying:
+				_weapon_icon.texture = _slot_empty_tex
+				_weapon_name.text = Loc.t("с мячом: УДАР")
+			elif _car.weapon >= 0:
 				_weapon_icon.texture = Weapons.icon(_car.weapon)
 				_weapon_name.text = Weapons.display_name(_car.weapon)
 			else:
@@ -992,7 +1109,7 @@ func _process(delta: float) -> void:
 				_weapon_name.text = Loc.t("лови бонус")
 			if _touch:
 				_touch.set_bonus_icon(Weapons.icon(_car.weapon)
-						if _car.weapon >= 0 else null)
+						if _car.weapon >= 0 and not carrying else null)
 	if _timer_label:
 		var t := int(ceilf(_time_left))
 		_timer_label.text = "%d:%02d" % [t / 60, t % 60]
@@ -1118,7 +1235,7 @@ func _setup_hud() -> void:
 	_end_label.visible = false
 
 	var help := UiKit.label(canvas,
-			Loc.t("WASD/стрелки — езда  |  Ctrl/J — оружие  |  Shift — прыжок  |  Space — ручник  |  R — на место  |  Esc — в гараж"),
+			Loc.t("WASD/стрелки — езда  |  Ctrl/J — оружие, с мячом — удар  |  Shift — прыжок  |  Space — ручник  |  R — на место  |  Esc — в гараж"),
 			14, Color(1, 1, 1, 0.7))
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

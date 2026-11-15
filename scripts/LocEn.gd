@@ -219,7 +219,8 @@ const EN := {
 	"Вас разбил красный щит!": "Wrecked by a red shield!",
 	"лови бонус": "grab a bonus",
 	"Enter — в гараж": "Enter — to garage",
-	"WASD/стрелки — езда  |  Ctrl/J — оружие  |  Shift — прыжок  |  Space — ручник  |  R — на место  |  Esc — в гараж": "WASD/arrows — drive  |  Ctrl/J — weapon  |  Shift — jump  |  Space — handbrake  |  R — reset  |  Esc — to garage",
+	"WASD/стрелки — езда  |  Ctrl/J — оружие, с мячом — удар  |  Shift — прыжок  |  Space — ручник  |  R — на место  |  Esc — в гараж": "WASD/arrows — drive  |  Ctrl/J — weapon, with the ball — shoot  |  Shift — jump  |  Space — handbrake  |  R — reset  |  Esc — to garage",
+	"с мячом: УДАР": "with ball: SHOOT",
 	"СИНИЕ": "BLUE",
 	"КРАСНЫЕ": "RED",
 
