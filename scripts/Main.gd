@@ -2016,20 +2016,19 @@ func _check_recovery(delta: float) -> void:
 ## CarSelect._start_race); тесты, грузящие Main напрямую, ничего не
 ## выбирают и получают классику — регрессия детерминирована. По сети вид
 ## диктует СЕРВЕР: выбирает случайно на каждый заезд (сцена перезапускается
-## между заездами) и шлёт клиентам _rx_track; ключ `--track=<вид>` в
-## командной строке фиксирует выбор (нужно сетевым стендам — TestNet
-## перезагрузку сцены не переживёт).
+## между заездами) и шлёт клиентам _rx_track. Ключ `--track=<вид>`
+## фиксирует выбор для локальной игры и серверных стендов.
 func _pick_track_kind() -> String:
 	if Net.is_client():
 		if TrackBuilder.KINDS.has(GameState.track_kind):
 			return GameState.track_kind
 		return TrackBuilder.KIND_GRASS
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--track="):
+			var forced := a.trim_prefix("--track=")
+			if TrackBuilder.KINDS.has(forced):
+				return forced
 	if Net.is_server():
-		for a: String in OS.get_cmdline_user_args():
-			if a.begins_with("--track="):
-				var forced := a.trim_prefix("--track=")
-				if TrackBuilder.KINDS.has(forced):
-					return forced
 		return TrackBuilder.pick_random_kind()
 	if TrackBuilder.KINDS.has(GameState.track_kind):
 		return GameState.track_kind
@@ -2046,6 +2045,7 @@ func _setup_environment() -> void:
 	var neon := _track_kind == TrackBuilder.KIND_NEON
 	var space := _track_kind == TrackBuilder.KIND_SPACE
 	var snow := _track_kind == TrackBuilder.KIND_SNOW
+	var district := _track_kind == TrackBuilder.KIND_DISTRICT
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = TrackBuilder.sun_rotation_deg(_track_kind)
 	sun.shadow_enabled = GameState.gfx_shadows()   # браузер и НИЗКАЯ: без теней
@@ -2065,6 +2065,9 @@ func _setup_environment() -> void:
 		# (угол — в TrackBuilder.sun_rotation_deg).
 		sun.light_energy = 0.95
 		sun.light_color = Color(0.93, 0.95, 1.0)
+	elif district:
+		sun.light_energy = 0.7
+		sun.light_color = Color(0.88, 0.91, 0.96)
 	else:
 		sun.light_energy = 1.2
 	add_child(sun)
@@ -2091,6 +2094,11 @@ func _setup_environment() -> void:
 			sky_mat.sky_horizon_color = Color(0.84, 0.87, 0.92)
 			sky_mat.ground_horizon_color = Color(0.84, 0.87, 0.92)
 			sky_mat.ground_bottom_color = Color(0.80, 0.83, 0.88)
+		elif district:
+			sky_mat.sky_top_color = Color(0.32, 0.36, 0.42)
+			sky_mat.sky_horizon_color = Color(0.60, 0.62, 0.64)
+			sky_mat.ground_horizon_color = sky_mat.sky_horizon_color
+			sky_mat.ground_bottom_color = Color(0.39, 0.38, 0.35)
 		else:
 			sky_mat.sky_top_color = Color(0.3, 0.55, 0.87)
 			sky_mat.sky_horizon_color = Color(0.74, 0.85, 0.95)
@@ -2119,6 +2127,12 @@ func _setup_environment() -> void:
 		# Зима: свет от снега — ambient ярче и голубее, тени не чёрные.
 		e.ambient_light_color = Color(0.72, 0.76, 0.86)
 		e.ambient_light_energy = 0.95
+	elif district:
+		e.ambient_light_color = Color(0.69, 0.72, 0.76)
+		e.ambient_light_energy = 0.83
+		e.fog_enabled = true
+		e.fog_light_color = Color(0.59, 0.61, 0.64)
+		e.fog_density = 0.0017
 	else:
 		e.ambient_light_color = Color(0.65, 0.67, 0.72)
 		e.ambient_light_energy = 0.8

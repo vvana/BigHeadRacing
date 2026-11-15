@@ -76,7 +76,7 @@ const CAR_NAMES = {
 const WEAPON_NAMES = ['Мина', 'Ракета', 'Масло', 'Магнит', 'Лазер',
   'Заморозка', 'Авиаудар', 'Ускорение', 'Глушилка', 'Щит'];
 const TRACK_NAMES = { grass: 'Трава', sand: 'Пустыня', neon: 'Неон',
-  space: 'Космос' };
+  space: 'Космос', district: 'Дворы' };
 const BUY_KINDS = { car: 'Машины', item: 'Детали и краска',
   weapon: 'Ступени оружия', pack: 'Наборы' };
 

@@ -74,6 +74,8 @@ func setup(track: TrackBuilder, cars_ref: Array[Car]) -> void:
 	elif track.kind == TrackBuilder.KIND_SNOW:
 		# Зима: кромки в цвет синих бортов.
 		edge_color = Color(0.35, 0.55, 1.0, 0.85)
+	elif track.kind == TrackBuilder.KIND_DISTRICT:
+		edge_color = Color(0.80, 0.74, 0.61, 0.85)
 	var s: Dictionary = track.plan_samples()
 	var pts: PackedVector2Array = s["points"]
 	var half: PackedFloat32Array = s["half"]

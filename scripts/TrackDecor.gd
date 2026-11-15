@@ -74,6 +74,11 @@ func build(track: TrackBuilder) -> void:
 		_build_road_marks()
 		_build_neon_2d()
 		return
+	if track.kind == TrackBuilder.KIND_DISTRICT:
+		_build_start_gate()
+		_build_road_marks()
+		_build_district_2d()
+		return
 	_build_start_area()
 	# Трибуны — гоночная атрибутика: на классике, в городе и зимой. В
 	# пустыне их нет — там вестерн (станция, лошади, бочки), зрителей не
@@ -201,6 +206,7 @@ const EnvGrassAtlas := preload("res://scripts/EnvGrassAtlas.gd")
 const EnvNeonAtlas := preload("res://scripts/EnvNeonAtlas.gd")
 const EnvSnowAtlas := preload("res://scripts/EnvSnowAtlas.gd")
 const EnvSpaceAtlas := preload("res://scripts/EnvSpaceAtlas.gd")
+const EnvDistrictAtlas := preload("res://scripts/EnvDistrictAtlas.gd")
 
 # Одинаковая картонка не ближе этого к такой же (м) — 23.10 игрок: «ставишь
 # много одинаковых объектов рядом подряд». В лесу и аллее — свой, меньше.
@@ -533,6 +539,60 @@ func _build_neon_2d() -> void:
 	_neon_buildings(env, rng)
 	_neon_decals(env, rng)
 	env.commit(self)
+
+
+## Стартовый проспект, гаражный кооператив, жилые дворы и котельная.
+## У дороги — небольшие пропсы, за ними — второй ряд домов.
+const DISTRICT_SECTORS := [
+	[0.23, ["kiosk", "panel_small", "bus_stop", "birches"], ["panel_slab", "panel_tower"]],
+	[0.43, ["garages", "birches"], ["garages", "panel_small"]],
+	[0.72, ["playground", "birches", "bus_stop"], ["panel_small", "panel_slab", "panel_tower"]],
+	[0.88, ["garages", "birches", "bus_stop"], ["boiler_house", "garages"]],
+	[1.0, ["kiosk", "birches"], ["panel_slab", "panel_tower"]],
+]
+
+
+func _build_district_2d() -> void:
+	var env := EnvSprites.new(_iso_basis(), EnvDistrictAtlas.SHEETS)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1996
+	var length := _track._curve.get_baked_length()
+	var start := 0.0
+	for sector: Array in DISTRICT_SECTORS:
+		var end := float(sector[0])
+		var near: Array = sector[1]
+		var far: Array = sector[2]
+		var slots := maxi(1, roundi((end - start) * length / 18.0))
+		for i in slots:
+			var t := lerpf(start, end, (float(i) + rng.randf_range(0.15, 0.75)) / slots)
+			var side := _right(t)
+			if side.dot(env.away()) < 0.0:
+				side = -side
+			var what: String = far[i % far.size()]
+			_district_prop(env, what, t, side, rng.randf_range(0.5, 4.0),
+					rng.randf_range(0.9, 1.08))
+			what = near[i % near.size()]
+			_district_prop(env, what, t, -side, rng.randf_range(0.0, 2.0),
+					rng.randf_range(0.85, 1.12), what == "birches" and i % 2 == 1)
+			what = near[(i + 1) % near.size()]
+			_district_prop(env, what, t + 8.0 / length, side, 0.0, 0.9)
+		start = end
+	env.commit(self)
+
+
+func _district_prop(env: EnvSprites, what: String, t: float, side: Vector3,
+		back: float, scale: float, mirror := false) -> void:
+	const SHEET := "courtyards"
+	const VERGE := 2.4
+	var width := env.width(SHEET, what, scale)
+	var radius := width * 0.5
+	var p := _axis(t) + side * (_half(t) + VERGE + radius + back)
+	if not (_env_free(p, radius, VERGE - TrackBuilder.SHOULDER)
+			and _env_repeat_ok(SHEET, what, p, 20.0)):
+		return
+	if _env_hides_track(env, p, env.height(SHEET, what, scale), width):
+		return
+	_env_put(env, SHEET, what, p, scale, mirror)
 
 
 ## Фонари вдоль полотна, чередуя стороны (как 3D-фонари _build_street_lamps,

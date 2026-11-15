@@ -53,8 +53,9 @@ const KIND_SAND := "sand"     # пустыня: песок, отбойники �
 const KIND_NEON := "neon"     # ночной город: тёмный асфальт, неон на стенах
 const KIND_SPACE := "space"   # космос: трасса среди звёзд, планеты вокруг
 const KIND_SNOW := "snow"     # зима: укатанный снег, лёд, ели и деревня (15.09)
+const KIND_DISTRICT := "district" # дворы 90-х: панельки и мокрый асфальт
 const KINDS: Array[String] = [KIND_GRASS, KIND_SAND, KIND_NEON, KIND_SPACE,
-		KIND_SNOW]
+		KIND_SNOW, KIND_DISTRICT]
 
 ## Сцепление шин на полотне ЭТОЙ трассы — множитель Car.grip (1.0 —
 ## обычный асфальт). Зима: укатанный снег со льдом держит хуже, машину
@@ -346,6 +347,35 @@ const SEGMENTS_SNOW: Array = [
 	["A", 45.0, 45.0, 10.5],     # 12 выход на стартовую прямую
 ]
 
+## Дворы: стартовый проспект, разнесённые дуги у промзоны, тесная
+## S-связка у гаражей и длинный проход между панельками к финишу.
+const SEGMENTS_DISTRICT: Array = [
+	["S", -1.0, 10.5],
+	["A", 27.9, -42.93, 9.0],
+	["S", 27.4, 9.0],
+	["A", 27.0, 56.56, 9.0],
+	["S", 33.1, 9.0],
+	["A", 29.7, 48.69, 10.0],
+	["S", 33.4, 10.0],
+	["A", 30.6, 52.61, 10.5],
+	["S", -1.0, 10.5],
+	["A", 36.9, 49.13, 9.0],
+	["S", 23.8, 9.0],
+	["A", 21.6, 57.32, 8.2],
+	["S", 23.9, 8.2],
+	["A", 21.6, -68.45, 7.5],
+	["S", 21.0, 7.5],
+	["A", 27.0, -40.09, 8.3],
+	["S", 25.9, 8.3],
+	["A", 26.1, 74.57, 9.0],
+	["S", 33.0, 9.0],
+	["A", 27.9, 62.7, 10.0],
+	["S", 28.5, 10.0],
+	["A", 34.2, 32.43, 10.5],
+	["S", 56.1, 10.5],
+	["A", 31.5, 77.46, 10.5],
+]
+
 const TURTLE_STEP := 3.0   # шаг опорных точек вдоль трассы, м
 
 
@@ -361,6 +391,8 @@ static func segments_for(kind_: String) -> Array:
 			return SEGMENTS_SPACE
 		KIND_SNOW:
 			return SEGMENTS_SNOW
+		KIND_DISTRICT:
+			return SEGMENTS_DISTRICT
 		_:
 			return SEGMENTS
 
@@ -632,6 +664,8 @@ func _ground_height(x: float, z: float) -> float:
 	if kind == KIND_NEON:
 		# Город: пустыри почти плоские — на них стоят здания (TrackDecor).
 		return base - away * 0.03 + hills * 0.15 * blend
+	if kind == KIND_DISTRICT:
+		return base - away * 0.02 + hills * 0.10 * blend
 	if kind == KIND_SNOW:
 		# Зима: заснеженные поля с пологими сугробами; обочина чуть ниже
 		# полотна (сугроб у борта), дальше — мягкие холмы под ёлками.
@@ -755,7 +789,7 @@ func _build_ground() -> void:
 				# у снега 20 м — гранёные сугробы ИИ-художника крупные (их
 				# по 3–4 на тайл), на 40 м выходили валунами.
 				var uv_k := 0.07
-				if kind == KIND_GRASS or kind == KIND_NEON:
+				if kind == KIND_GRASS or kind == KIND_NEON or kind == KIND_DISTRICT:
 					uv_k = 0.05   # земля ИИ-художника: тайл 20 м
 				elif kind == KIND_SPACE:
 					uv_k = 0.02
@@ -789,6 +823,9 @@ func _build_ground() -> void:
 		# тёмный, сам по себе (darken не нужен), под 2D-кварталы
 		# (TrackDecor._build_neon_2d).
 		mat.albedo_texture = load("res://assets/env/neon/ground.png")
+	elif kind == KIND_DISTRICT:
+		mat.albedo_texture = load("res://assets/env/district/ground.png")
+		mat.albedo_color = Color(0.84, 0.84, 0.84)
 	elif kind == KIND_SPACE:
 		# Космос: земля — сама «пустота»: звёздное поле с туманностями
 		# ИИ-художника (23.10; раньше пеклось кодом). UNSHADED — звёзды
@@ -877,7 +914,13 @@ func _build_road() -> void:
 		_:
 			mat.albedo_texture = load("res://assets/env/grass/road.png")
 			mat.albedo_color = Color(0.5, 0.5, 0.54)
-	road.material_override = mat
+	if kind == KIND_DISTRICT and not _headless_server():
+		var wet := ShaderMaterial.new()
+		wet.shader = load("res://assets/env/district/wet_road.gdshader")
+		wet.set_shader_parameter("asphalt", mat.albedo_texture)
+		road.material_override = wet
+	else:
+		road.material_override = mat
 	_add_visual(body, road)
 
 	var col := CollisionShape3D.new()
@@ -962,6 +1005,8 @@ func _build_walls() -> void:
 		KIND_SNOW:
 			# Зима: синие борта — на белом снегу читаются с любого ракурса.
 			mat.albedo_color = Color(0.16, 0.30, 0.62)
+		KIND_DISTRICT:
+			mat.albedo_color = Color(0.48, 0.43, 0.32)
 		_:
 			mat.albedo_color = Color(0.75, 0.2, 0.15)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED

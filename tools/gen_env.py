@@ -16,7 +16,7 @@
 Таблица пишется в scripts/Env<Трасса>Atlas.gd (генерируется, руками не
 править — правится TRACKS здесь).
 
-Запуск: py -3 tools/gen_env.py [grass|neon|snow|space]   (без аргумента — все)
+Запуск: py -3 tools/gen_env.py [grass|neon|snow|space|district]   (без аргумента — все)
 """
 import glob
 import os
@@ -162,6 +162,16 @@ TRACKS = {
                 ("drift_ridge", 6), ("snow_pile", 3), ("", 0),
                 ("", 0), ("", 0), ("", 0), ("", 0),
                 ("", 0), ("ice_pieces", 3), ("", 0), ("", 0),
+            ]),
+        },
+    },
+    "district": {
+        "key": "green",
+        "sheets": {
+            "courtyards": (3, False, False, [
+                ("panel_slab", 12), ("panel_tower", 18), ("panel_small", 8.5),
+                ("garages", 5.5), ("kiosk", 3.8), ("boiler_house", 13),
+                ("bus_stop", 3.5), ("playground", 5), ("birches", 8),
             ]),
         },
     },
