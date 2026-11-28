@@ -64,6 +64,7 @@ const EN := {
 	"%s — с %d уровня, %s монет": "%s — from level %d, %s coins",
 	"СТЕНД · ТЕСТОВЫЙ ПРОФИЛЬ · ВАШ ПРОГРЕСС ЦЕЛ": "TEST RIG · TEST PROFILE · YOUR PROGRESS IS SAFE",
 	"ТЕСТОВЫЙ СЕРВЕР · порт %d": "TEST SERVER · port %d",
+	"DEV-СЕРВЕР · порт %d": "DEV SERVER · port %d",
 	"СЕТИ НЕТ · ЗАЕЗД С БОТАМИ": "OFFLINE · RACE WITH BOTS",
 	"ОБНОВИТЕ ИГРУ · ВЕРСИЯ УСТАРЕЛА": "UPDATE THE GAME · VERSION OUTDATED",
 	" тест": " test",

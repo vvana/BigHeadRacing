@@ -1,0 +1,23 @@
+[Unit]
+Description=Пыль и Пламя (Dust and Flame) — DEV-сервер (рабочая копия для запуска из редактора; порты 9777 ворота, 9778-9780 комнаты, 9790 друзья)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Свой пользователь и свой HOME: у dev-сервера ОТДЕЛЬНЫЕ user://-данные
+# (реестр имён, рейтинг, визитки комнат, метрики) — с боевым и тестовым не
+# пересекаются.
+User=bighead-dev
+Group=bighead-dev
+WorkingDirectory=/opt/bighead-dev
+# Порты заданы явно: без --port сервер слушал бы боевые 9977/9990.
+ExecStart=/usr/local/bin/godot --headless --path /opt/bighead-dev res://scenes/Main.tscn -- --server --port=9777 --social-port=9790
+Restart=always
+RestartSec=3
+Environment=HOME=/home/bighead-dev
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

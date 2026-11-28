@@ -26,6 +26,9 @@ const SOCIAL_PORT := 9990
 ## Сервер друзей ТЕСТОВОГО сервера (15.09): Net.PORT_TEST + 13, как и
 ## боевой. Тестовая сборка (Net.is_test_build) ходит сюда.
 const SOCIAL_PORT_TEST := 9890
+## Сервер друзей DEV-сервера (22.11): Net.PORT_DEV + 13. Запуск из
+## редактора (Net.is_dev_build) ходит сюда.
+const SOCIAL_PORT_DEV := 9790
 const CHANNELS := 2
 const RETRY := 8.0            # клиент: секунд между попытками подключения
 const MAX_EVENTS := 64        # событий ENet за кадр
@@ -71,7 +74,9 @@ func _ready() -> void:
 		return
 	# Тестовая сборка — к тестовому серверу друзей (см. Net.is_test_build);
 	# ключ командной строки (стенды, юнит тестового сервера) сильнее.
-	if Net.is_test_build():
+	if Net.is_dev_build():
+		_port = SOCIAL_PORT_DEV
+	elif Net.is_test_build():
 		_port = SOCIAL_PORT_TEST
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--social-port="):

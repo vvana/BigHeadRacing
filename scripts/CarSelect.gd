@@ -1959,7 +1959,9 @@ func _build_test_server_badge(canvas: Node) -> void:
 	var badge := UiKit.plate(canvas, "yellow", Vector2.ZERO, Vector2(400, 32))
 	_place(badge, 16, y, 400, 32)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.plate_label(badge, Loc.t("ТЕСТОВЫЙ СЕРВЕР · порт %d") % Net.gate_port(), 15,
+	var badge_txt := Loc.t("DEV-СЕРВЕР · порт %d") if Net.is_dev_build() \
+			else Loc.t("ТЕСТОВЫЙ СЕРВЕР · порт %d")
+	UiKit.plate_label(badge, badge_txt % Net.gate_port(), 15,
 			UiKit.text_on("yellow"))
 	if not GameState.is_test_profile():
 		DisplayServer.window_set_title(Loc.t("Пыль и Пламя — ТЕСТОВЫЙ СЕРВЕР"))

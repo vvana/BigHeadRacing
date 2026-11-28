@@ -19,6 +19,13 @@ const PORT := 9977
 ## Комнаты тестового — PORT_TEST+1…+ROOMS_MAX (9878…9880), друзья —
 ## Social.SOCIAL_PORT_TEST (9890). С боевыми диапазонами не пересекается.
 const PORT_TEST := 9877
+## DEV-сервер (22.11.2026): третий экземпляр на том же VDS, ТОЛЬКО для
+## запуска из редактора / play.bat (is_dev_build). Тестовый (PORT_TEST)
+## держит Яндекс (веб-ворота 9870) и тестовые APK — его код нельзя менять
+## когда вздумается; dev обновляется «Обновить dev-сервер.bat» в любой
+## момент, хоть с бампом протокола. Комнаты 9778…9780, друзья —
+## Social.SOCIAL_PORT_DEV (9790).
+const PORT_DEV := 9777
 ## WebSocket-ворота для ВЕБ-сборки (Яндекс Игры, 17.09): в браузере UDP
 ## нет, поэтому web-клиент ходит по WebSocket к ОТДЕЛЬНОМУ экземпляру
 ## сервера (`--server --ws --port=N`), комнаты — N+1…+ROOMS_MAX (тот же
@@ -333,10 +340,21 @@ static func is_test_build() -> bool:
 	return OS.has_feature("editor") and not wants_server()
 
 
+## Запуск из редактора (play.bat, стенды) — ходит на DEV-сервер (PORT_DEV),
+## а не на тестовый. Остальное «тестовое» (демо-реклама, плашка) у него как
+## у тестовой сборки: is_test_build() для редактора тоже true.
+## Ключ `--test-server` после `--` возвращает редактор на тестовый сервер.
+static func is_dev_build() -> bool:
+	return OS.has_feature("editor") and not wants_server() \
+			and not OS.get_cmdline_user_args().has("--test-server")
+
+
 ## Порт ворот для этой сборки.
 static func gate_port() -> int:
 	if uses_ws():
 		return WS_PORT_TEST if is_test_build() else WS_PORT
+	if is_dev_build():
+		return PORT_DEV
 	return PORT_TEST if is_test_build() else PORT
 
 
