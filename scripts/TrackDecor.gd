@@ -47,6 +47,13 @@ func build(track: TrackBuilder) -> void:
 	name = "Decor"
 	track.add_child(self)
 	set_process(false)   # _process нужен только кометам космоса
+	# Новые сцены уже содержат всё окружение целиком. Старые атласы и
+	# случайные FBX поверх них не ставим; старт и разметка остаются живыми.
+	if preload("res://scripts/TrackArtwork.gd").build(track, self):
+		if track.kind != TrackBuilder.KIND_SPACE:
+			_build_start_gate()
+		_build_road_marks()
+		return
 	# КОСМОС: никаких земных строений (просьба 31.08) — ни стартовой зоны
 	# с аркой и башней, ни трибун, ни обочинных пропсов, ни щитов у
 	# поворотов. Остаются разметка на полотне (решётка, стрелки, осевая)

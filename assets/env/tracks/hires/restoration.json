@@ -1,0 +1,44 @@
+{
+  "restoration_model": "realesrgan-x4plus-anime",
+  "source_size": [
+    1672,
+    940
+  ],
+  "runtime_scene_size": [
+    6688,
+    3760
+  ],
+  "tile_grid": [
+    4,
+    2
+  ],
+  "tile_size_with_gutters": [
+    1688,
+    1896
+  ],
+  "gutter_pixels": 8,
+  "sources": {
+    "grass": "a4d5e263b1883fc187638710e7ff1df67f94c30559d91a9c5654c46e5c8d6f37",
+    "sand": "851ca3dd70d0a520bad6ed0b79f5414efc5ff4c84c4e116485c016aa90314942",
+    "neon": "8205e1c52013fe08360d856b70c8bb57b6b5048741e5005114eaa724d0933f24",
+    "space": "26d5b20e4af214baf14d9a70ce3296f05715390265206e38196b2d2305abb77b",
+    "snow": "49c8e1710b99a9a6e29c7b07ff7477268f24ec866ec213dea601b92d5be52346",
+    "district": "1e034542d5df3578b43720ffa634c7e7ad800fcde771a66d38e4abc4c9b49fc8"
+  },
+  "source_artwork_modified": true,
+  "geometry_modified": false,
+  "texture_filter": "linear_with_mipmaps",
+  "runtime_compression": "BPTC / ASTC high quality",
+  "local_edits": {
+    "neon": {
+      "region_in_source": [
+        570,
+        348,
+        115,
+        76
+      ],
+      "change": "Replace pipe-like entrance details with straight steps, paving and a planting bed.",
+      "tool": "Built-in image_gen"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "tool": "Built-in image_gen",
+  "prompt": "Use case: precise-object-edit. EDIT TARGET is this cropped game background image, not a reference for a new scene. Change ONLY the small building's lower entrance forecourt (the area in front of and immediately around its glowing front entrance). Remove the bizarre curved orange pipe/loop to the lower left of the door, all inflated curved orange tubular awnings/curbs in front of the building and long pipe-like orange pieces to its right. Replace them with a simple believable modern business-center entrance: one rectangular glazed double door, straight low concrete steps and neat flat polygonal paving, a narrow straight-edged planting bed. No tubes, hoses, loops, pipes, inflated forms, rounded tent canopy or curled metal. PRESERVE pixel registration: keep the exact full 680x560 crop, same camera, building tower and roof, window grid, side wings, all other buildings, tree positions, road/walkway edges and night lighting. DO NOT move, resize, add or delete any building or tree. Keep the sharply faceted low-poly game style and compact object scale. Only the forecourt at approximately x=55..490,y=265..413 changes. Everything outside this region stays unchanged. No text.",
+  "source_crop": [
+    2240,
+    1280,
+    680,
+    560
+  ],
+  "changed_crop": [
+    2285,
+    1395,
+    450,
+    295
+  ],
+  "generated_source": "exec-9a83314e-0dbb-4c43-ac95-62930a30adca.png"
+}

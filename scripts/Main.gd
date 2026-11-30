@@ -2130,9 +2130,9 @@ func _setup_environment() -> void:
 	elif district:
 		e.ambient_light_color = Color(0.69, 0.72, 0.76)
 		e.ambient_light_energy = 0.83
-		e.fog_enabled = true
-		e.fog_light_color = Color(0.59, 0.61, 0.64)
-		e.fog_density = 0.0017
+		# Пасмурность нарисована в окружении. Общий туман высветлял
+		# машины перед камерой, тогда как фон его не принимал.
+		e.fog_enabled = false
 	else:
 		e.ambient_light_color = Color(0.65, 0.67, 0.72)
 		e.ambient_light_energy = 0.8

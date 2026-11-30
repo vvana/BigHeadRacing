@@ -1140,11 +1140,13 @@ var boost_pad_laterals := PackedFloat32Array()
 ## перед прямой). Совсем короткие прямые пропускаем, стартовую тоже: там
 ## решётка, створ и отсчёт. Плиты стоят НЕ по центру: сдвиг к борту,
 ## стороны чередуются — к бонусу надо целиться. Длинная прямая (> 55 м)
-## получает ВТОРУЮ плиту дальше по ходу у другого борта. Плиты есть и на
+## получает ВТОРУЮ плиту дальше по ходу у другого борта. На прямой с
+## трамплином ускорители стоят только перед ним. Плиты есть и на
 ## сервере (срабатывание — его зона ответственности), косметику BoostPad
 ## сам не строит в headless.
 func _build_boost_pads() -> void:
 	var length := _curve.get_baked_length()
+	var ramps := _ramp_ratios()
 	var side := 1.0
 	for s: Vector2 in _straights:
 		if s.x <= 0.001:
@@ -1161,6 +1163,15 @@ func _build_boost_pads() -> void:
 			var lateral := side \
 					* maxf(0.0, minf(3.2, half_width_at_offset(off) - 2.6))
 			side = -side
+			# После трамплина оставляем свободную зону приземления до
+			# конца прямой. Чередование сторон остальных плит сохраняется.
+			var after_ramp := false
+			for ramp_ratio: float in ramps:
+				if ramp_ratio > s.x and ramp_ratio < s.y and off > ramp_ratio * length:
+					after_ramp = true
+					break
+			if after_ramp:
+				continue
 			var axis_pos := _curve.sample_baked(off)
 			var ahead := _curve.sample_baked(fmod(off + 2.0, length))
 			var pad := BoostPad.new()
