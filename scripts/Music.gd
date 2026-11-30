@@ -1,12 +1,14 @@
 extends Node
 ## Фоновая музыка (autoload «Music»). В гараже играет свой трек, в заезде
-## и в футболе — случайный из четырёх; трек меняется короткой склейкой
+## и в футболе — случайный из гоночных; трек меняется короткой склейкой
 ## (затухание FADE секунд), autoload переживает смену сцены и не начинает
 ## музыку заново на каждом экране.
 ##
 ## Файлы — assets/audio (mp3, лицензия Pixabay: menu — «The Mountain,
 ## action rock»; гоночные — два heavy metal от strawberry_candy,
 ## «Metal Dark Matter» от alexgrohl и «Adrenaline Dose» от ivan_luzan).
+## race_main_riff — сгенерирован игроком в Suno (промт 7 в МУЗЫКА-ПРОМТЫ.md),
+## громкость подтянута до уровня остальных (~−8 LUFS), хвост с паузами срезан.
 ##
 ## На выделенном сервере и в headless-стендах молчим: звукового устройства
 ## там нет, а mp3 всё равно пришлось бы декодировать каждый кадр.
@@ -17,6 +19,7 @@ const RACE: Array[String] = [
 	"res://assets/audio/race_force.mp3",
 	"res://assets/audio/race_dark_matter.mp3",
 	"res://assets/audio/race_dose.mp3",
+	"res://assets/audio/race_main_riff.mp3",
 ]
 ## Музыка — фон: поверх неё ещё поедут анонсы и взрывы.
 const VOLUME_DB := -11.0

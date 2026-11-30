@@ -1533,6 +1533,12 @@ TestWallTurn ПЛАВАЕТ и на исходном коде (FAIL/PASS/PASS, �
 - **Гараж:** панель WeaponShopPanel; HUD «Ракета II». ScreenshotSelect `--weapons`.
 - Стенды: `--script tools/test_weapon_shop.gd` (таблица, уровни, порядок, вес дропа, перезапуск), tools/TestWeaponSteps.tscn (эффекты ступеней). Грабли: луч лазера жжёт 0.55 с после выстрела — жертву следующей фазы на его линию не ставить (гасить `attacker._laser_left`); упреждение считать для жертвы НА ОСИ. TestBoxOffline параллельно с другим стендом может дать FAIL (случайный вид + тайминг), отдельно — PASS.
 
+## Пятый гоночный трек из Suno (2026-11-22)
+- assets/audio/race_main_riff.mp3 добавлен в `Music.RACE` (теперь 5 треков). Исходник игрока «Main Riff (2).mp3» (−14,3 LUFS, в хвосте паузы 2,7 и 3,6 с) лежит в `E:\UnityProjects\BHR_music_src\`. В игру: обрезка на 127,3 с + затухание 0,3 с, +7,2 дБ с лимитером → −7,9 LUFS, пик −0,2 dBFS (остальные гоночные −6,7…−7,6 LUFS). Рецепт ffmpeg: `-t 127.3 -af "volume=7.2dB,alimiter=limit=0.891:attack=5:release=50:level=disabled,afade=t=out:st=127.0:d=0.3" -ar 44100 -b:a 256k`.
+- Промты на музыку — МУЗЫКА-ПРОМТЫ.md. Игроку подошло направление раздела 7: ровный тяжёлый серьёзный ритм ~125–135 BPM, сразу с риффа, без сбивок и вариаций, референсы — тема WWF Raw и Battletoads & Double Dragon, БЕЗ 16 бит.
+- НЕ ПРОВЕРЕНО в движке: Godot на машине не найден (E:\Soft нет), race_main_riff.mp3.import появится при первом открытии редактора / play.bat. Потом прогнать tools/TestMusic.tscn С ОКНОМ.
+- Suno: коммерческое использование только с платного тарифа — уточнить у игрока (ЛИЦЕНЗИИ.md).
+
 ## Музыка заезда из корня проекта (2026-09-08)
 Гоночный список (Music.RACE, 4 трека): race_dark_matter.mp3 (alexgrohl «Metal Dark Matter»), race_dose.mp3 (ivan_luzan «Adrenaline Dose»), race_adrenaline.mp3, race_force.mp3; race_jump.mp3 удалён (есть в git, коммит ab3b6dc). menu.mp3 не менялся. Исходники из корня вынесены в `E:\UnityProjects\BHR_music_src\` — иначе Godot импортировал бы вторые копии (+22 МБ pck). Стенд tools/TestMusic.tscn (с окном).
 - Грабли параллельной работы: дубль имени функции (`_clamp_inside_walls(p)` и старая `_clamp_inside_walls()`) — «Function has the same name…», Car.gd и зависящие скрипты не парсятся, стенды с зависшим Main не завершаются (гасить Stop-Process). Разведено в следующем разделе.
