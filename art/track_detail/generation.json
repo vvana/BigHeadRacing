@@ -1,0 +1,194 @@
+{
+  "tool": "built-in imagegen",
+  "date": "2026-11-30",
+  "input_frame": [
+    1672,
+    940
+  ],
+  "reference_tile": [
+    1800,
+    2008
+  ],
+  "native_generated_tile": [
+    1188,
+    1324
+  ],
+  "assembled": [
+    4416,
+    2480
+  ],
+  "runtime_tile_with_gutters": [
+    1120,
+    1256
+  ],
+  "common_prompt": "Production game background detail restoration, precise edit, NOT a redesign. This is one enlarged tile of a continuous map. Re-render exactly the same crop at highest resolution with real crisp fine detail rather than blurry enlarged pixels. Preserve ALL positions, outlines, object sizes, perspective, lighting, overall colors and EXACT road boundary/markings. No new buildings, objects or text. Outer 64-pixel border must match input for seamless stitching; transition smoothly into detailed interior. No blur or sharpened halos. Keep stylized game rendering, not a photograph. Full tile only, no labels or margins. ",
+  "theme_prompts": {
+    "grass": "Preserve muted olive-green grass and brown mud, industrial racing yard. Resolve individual short grass blades, soil/gravel, tire tracks, birch bark and green foliage; precise corrugated garage roofs, workshop tools, car panels, fence wood grain and bolts, metal grandstand and light fixtures, plausible small rock surfaces. Preserve bright red road barriers.",
+    "sand": "Preserve warm orange desert sand and pale yellow track, cartoon desert palette. Resolve fine sand ripples/grains, stratified sandstone rocks, crisp cactus needles/ridges, palm leaves, oasis water, small timber/metal workshop details. Keep low-poly silhouettes, object scales and road exactly unchanged.",
+    "neon": "Preserve deep blue nighttime city and magenta/cyan neon road edges. Resolve clean straight architectural facades with regular window grids, crisp paving joints, metal railings, warm street lights, precise shop entrances, park benches, tree foliage and subtle reflections. No garbled text. Do not enlarge buildings or create halos. Keep road boundary exactly unchanged.",
+    "snow": "Preserve cool pale blue/lavender snow, white frozen track and deep blue barriers. Resolve crisp conifer needles under snow, birch bark, wood cabin planks, warm window frames, fence wood grain, realistic subtle snow grains and wind ridges, ice fissures, sled and log details. Retain stylized silhouettes and gentle lighting. Keep snow bright, not dirty.",
+    "space": "Preserve deep purple space, vivid purple/magenta/cyan polygonal nebula ribbons and floating dark track with luminous edges. Resolve precise asteroid facets and small craters, planet surfaces, satellite mechanical panels and solar-cell grids, finely resolved stars and subtle nebula detail WITHIN original shapes. Keep original stylized color planes and silhouettes, not photorealistic gas clouds. No earthly objects, no extra planets. Exact road unchanged."
+  },
+  "tiles": [
+    {
+      "id": "grass/0_0",
+      "source": "grass/0_0.png"
+    },
+    {
+      "id": "grass/0_1",
+      "source": "grass/0_1.png"
+    },
+    {
+      "id": "grass/1_0",
+      "source": "grass/1_0.png"
+    },
+    {
+      "id": "grass/1_1",
+      "source": "grass/1_1.png"
+    },
+    {
+      "id": "grass/2_0",
+      "source": "grass/2_0.png"
+    },
+    {
+      "id": "grass/2_1",
+      "source": "grass/2_1.png"
+    },
+    {
+      "id": "grass/3_0",
+      "source": "grass/3_0.png"
+    },
+    {
+      "id": "grass/3_1",
+      "source": "grass/3_1.png"
+    },
+    {
+      "id": "neon/0_0",
+      "source": "neon/0_0.png"
+    },
+    {
+      "id": "neon/0_1",
+      "source": "neon/0_1.png"
+    },
+    {
+      "id": "neon/1_0",
+      "source": "neon/1_0.png"
+    },
+    {
+      "id": "neon/1_1",
+      "source": "neon/1_1.png"
+    },
+    {
+      "id": "neon/2_0",
+      "source": "neon/2_0.png"
+    },
+    {
+      "id": "neon/2_1",
+      "source": "neon/2_1.png"
+    },
+    {
+      "id": "neon/3_0",
+      "source": "neon/3_0.png"
+    },
+    {
+      "id": "neon/3_1",
+      "source": "neon/3_1.png"
+    },
+    {
+      "id": "sand/0_0",
+      "source": "sand/0_0.png"
+    },
+    {
+      "id": "sand/0_1",
+      "source": "sand/0_1.png"
+    },
+    {
+      "id": "sand/1_0",
+      "source": "sand/1_0.png"
+    },
+    {
+      "id": "sand/1_1",
+      "source": "sand/1_1.png"
+    },
+    {
+      "id": "sand/2_0",
+      "source": "sand/2_0.png"
+    },
+    {
+      "id": "sand/2_1",
+      "source": "sand/2_1.png"
+    },
+    {
+      "id": "sand/3_0",
+      "source": "sand/3_0.png"
+    },
+    {
+      "id": "sand/3_1",
+      "source": "sand/3_1.png"
+    },
+    {
+      "id": "snow/0_0",
+      "source": "snow/0_0.png"
+    },
+    {
+      "id": "snow/0_1",
+      "source": "snow/0_1.png"
+    },
+    {
+      "id": "snow/1_0",
+      "source": "snow/1_0.png"
+    },
+    {
+      "id": "snow/1_1",
+      "source": "snow/1_1.png"
+    },
+    {
+      "id": "snow/2_0",
+      "source": "snow/2_0.png"
+    },
+    {
+      "id": "snow/2_1",
+      "source": "snow/2_1.png"
+    },
+    {
+      "id": "snow/3_0",
+      "source": "snow/3_0.png"
+    },
+    {
+      "id": "snow/3_1",
+      "source": "snow/3_1.png"
+    },
+    {
+      "id": "space/0_0",
+      "source": "space/0_0.png"
+    },
+    {
+      "id": "space/0_1",
+      "source": "space/0_1.png"
+    },
+    {
+      "id": "space/1_0",
+      "source": "space/1_0.png"
+    },
+    {
+      "id": "space/1_1",
+      "source": "space/1_1.png"
+    },
+    {
+      "id": "space/2_0",
+      "source": "space/2_0.png"
+    },
+    {
+      "id": "space/2_1",
+      "source": "space/2_1.png"
+    },
+    {
+      "id": "space/3_0",
+      "source": "space/3_0.png"
+    },
+    {
+      "id": "space/3_1",
+      "source": "space/3_1.png"
+    }
+  ]
+}

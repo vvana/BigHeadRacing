@@ -46,6 +46,9 @@ func _physics_process(_d: float) -> void:
 
 func _run() -> void:
 	var track: TrackBuilder = _main._track
+	if OS.get_cmdline_user_args().has("--detail"):
+		await _run_detail(track)
+		return
 	var start := track._curve.sample_baked(0.0)
 	# Общий вид сверху.
 	await _shot(Vector3(0, 190, 130), Vector3.ZERO, "overview.png")
@@ -90,7 +93,14 @@ func _run() -> void:
 	# Игровой ракурс — как видит игрок (изометрия).
 	var cam := IsoCamera.new()
 	var p := start + fwd * 6.0
-	await _shot(p + Vector3(30, 38, 30), p, "gameplay.png", 30.0)
+	await _shot(p + TrackDecor._iso_basis().z * 60.0, p, "gameplay.png", 32.0)
+	if GameState.track_kind == TrackBuilder.KIND_DISTRICT:
+		var artwork := track.get_node("Decor/TrackArtwork")
+		print("DISTRICT DETAIL TILES: ", artwork.get_child_count())
+		for fraction: float in [0.12, 0.43, 0.65, 0.9]:
+			var center := track._curve.sample_baked(length * fraction)
+			await _shot(center + TrackDecor._iso_basis().z * 60.0, center,
+					"district_%02d.png" % roundi(fraction * 100), 32.0)
 	# Космос: дождаться комету (прилетают с 1.5 с) и снять её крупно.
 	if GameState.track_kind == TrackBuilder.KIND_SPACE:
 		var decor: Node3D = track.get_node("Decor")
@@ -113,4 +123,30 @@ func _run() -> void:
 					.cross(Vector3.UP) * 55.0
 			await _shot(cpos + side_c + Vector3(0, 6, 0), cpos,
 					"comet_close.png")
+	get_tree().quit(0)
+
+
+## Same in-game camera on every theme; freezes gameplay while checking artwork.
+func _run_detail(track: TrackBuilder) -> void:
+	_main.process_mode = Node.PROCESS_MODE_DISABLED
+	var artwork := track.get_node("Decor/TrackArtwork")
+	if artwork.get_child_count() != 8:
+		push_error("Detail tiles missing: " + track.kind)
+		get_tree().quit(1)
+		return
+	for child: Node in artwork.get_children():
+		var texture: Texture2D = child.material_override.albedo_texture
+		if texture.get_size() != Vector2(1120, 1256):
+			push_error("Wrong detail texture size: " + texture.resource_path)
+			get_tree().quit(1)
+			return
+	print("DETAIL VERIFIED: ", track.kind, " 8 tiles, 1120x1256, native core 4416x2480")
+	var length := track._curve.get_baked_length()
+	for fraction: float in [0.0, 0.12, 0.43, 0.65, 0.9]:
+		var center := track._curve.sample_baked(length * fraction + 6.0)
+		await _shot(center + TrackDecor._iso_basis().z * 60.0, center,
+				"detail_%02d.png" % roundi(fraction * 100), 32.0)
+	_main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0)

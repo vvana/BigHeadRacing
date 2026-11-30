@@ -1,0 +1,4 @@
+Built-in imagegen; eight individual overlapping edits of district-v2.png.
+Input crops: 418x470 with 16 source pixels padding each side, enlarged to 1800x2008 for reference. Returned native images: 1188x1324.
+Prompt: Production game texture restoration, NOT redesign. Re-render same tile with sharp concrete grain, panel seams, window/balcony frames, brick mortar, leaves, soil and pylon detail. Preserve geometry, silhouettes, locations, perspective, scale, road boundaries, lighting and colors. No rubble or pipes. Preserve border for stitching. No blur, smears or sharpening halos. Full frame only.
+Assembled by tools/build_district_detail.ps1: 4416x2480, feathered overlaps, 8-pixel gutters. Runtime textures: assets/env/tracks/hires/district-v3_*.png.

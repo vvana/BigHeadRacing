@@ -12,6 +12,16 @@ const REGISTRATION = preload("res://assets/env/tracks/DistrictRegistration.gd")
 const TILE_GRID := Vector2i(4, 2)
 const TILE_PIXELS := Vector2(1672, 1880)
 const TILE_GUTTER := 8.0
+# Native detail tiles: 1104x1240 plus an eight-pixel sampling gutter.
+const DETAIL_TILE_PIXELS := Vector2(1104, 1240)
+const DETAIL_PREFIXES := {
+	"district": "district-v3",
+	"grass": "grass-detail-v1",
+	"sand": "sand-detail-v1",
+	"neon": "neon-detail-v1",
+	"snow": "snow-detail-v1",
+	"space": "space-detail-v1",
+}
 
 
 static func build(track: TrackBuilder, parent: Node3D) -> bool:
@@ -19,6 +29,8 @@ static func build(track: TrackBuilder, parent: Node3D) -> bool:
 	for row in TILE_GRID.y:
 		for column in TILE_GRID.x:
 			var path := ART_DIR + "hires/%s_%d_%d.jpg" % [track.kind, column, row]
+			if DETAIL_PREFIXES.has(track.kind):
+				path = ART_DIR + "hires/%s_%d_%d.png" % [DETAIL_PREFIXES[track.kind], column, row]
 			if not ResourceLoader.exists(path):
 				return _build_reference(track, parent)
 			var texture := load(path) as Texture2D
@@ -63,7 +75,7 @@ static func _hide_ground(track: TrackBuilder) -> void:
 
 
 static func _build_reference(track: TrackBuilder, parent: Node3D) -> bool:
-	var path := ART_DIR + track.kind + ".png"
+	var path := ART_DIR + ("district-v2" if track.kind == TrackBuilder.KIND_DISTRICT else track.kind) + ".png"
 	if not ResourceLoader.exists(path):
 		return false
 	var texture := load(path) as Texture2D
@@ -138,16 +150,17 @@ static func _mesh(kind: String, rect: Rect2, tile := Vector2i(-1, -1)) -> ArrayM
 				var point: Array = points[cell.y * (columns + 1) + cell.x]
 				var position := Vector2(float(point[0]), float(point[1])) / FRAME
 				var uv := Vector2(float(cell.x) / columns, float(cell.y) / rows)
-				st.set_uv(_tile_uv(uv, tile) if tile.x >= 0 else uv)
+				st.set_uv(_tile_uv(uv, tile, kind) if tile.x >= 0 else uv)
 				st.set_normal(Vector3(0, 0, 1))
 				st.add_vertex(Vector3((position.x - 0.5) * rect.size.x,
 						(0.5 - position.y) * rect.size.y, 0.0))
 	return st.commit()
 
 
-static func _tile_uv(uv: Vector2, tile: Vector2i) -> Vector2:
+static func _tile_uv(uv: Vector2, tile: Vector2i, kind: String) -> Vector2:
 	var local := uv * Vector2(TILE_GRID) - Vector2(tile)
-	return (local * TILE_PIXELS + Vector2.ONE * TILE_GUTTER) / (TILE_PIXELS + Vector2.ONE * TILE_GUTTER * 2)
+	var pixels := DETAIL_TILE_PIXELS if DETAIL_PREFIXES.has(kind) else TILE_PIXELS
+	return (local * pixels + Vector2.ONE * TILE_GUTTER) / (pixels + Vector2.ONE * TILE_GUTTER * 2)
 
 
 ## Уменьшённые трубы и дым целиком находятся за бортом. Над полотном
