@@ -31,6 +31,11 @@ var _silent := false
 var _current := ""                 # путь того, что играет сейчас
 var _queue: Array[String] = []     # перемешанная очередь гоночных треков
 var _tween: Tween
+## Что должно играть по экрану: "menu", "race" или "" (stop). Нужно, чтобы
+## включение музыки в настройках (set_enabled) вернуло правильный трек.
+var _want := ""
+## Музыка включена в НАСТРОЙКАХ (GameState.music_on, 06.12).
+var _enabled := true
 ## Web-сборка (Яндекс Игры, требование 1.3 «при потере фокуса звук
 ## останавливается»): шина Master глушится, пока вкладка скрыта или окно
 ## без фокуса. ad_muted ставит CarSelect на время ролика — он глушит ту же
@@ -52,10 +57,31 @@ func _ready() -> void:
 	_player.volume_db = VOLUME_DB
 	_player.finished.connect(_on_finished)
 	add_child(_player)
+	_enabled = GameState.music_on
+
+
+## Включить/выключить музыку (настройки). Выключение — сразу тишина,
+## включение — трек того экрана, где игрок сейчас.
+func set_enabled(on: bool) -> void:
+	if on == _enabled:
+		return
+	_enabled = on
+	if _silent:
+		return
+	if not on:
+		if _tween != null and _tween.is_valid():
+			_tween.kill()
+		_player.stop()
+		_current = ""
+	elif _want == "menu":
+		play_menu()
+	elif _want == "race":
+		next_race()
 
 
 ## Трек гаража (тот, что помечен «menu»). Зациклен — меню долгое.
 func play_menu() -> void:
+	_want = "menu"
 	_play(MENU, true)
 
 
@@ -63,7 +89,8 @@ func play_menu() -> void:
 ## сцену (смена трассы по сети, рестарт заезда, переход из лобби), и
 ## музыка не должна начинаться заново на каждой загрузке.
 func play_race() -> void:
-	if _silent:
+	_want = "race"
+	if _silent or not _enabled:
 		return
 	if _player.playing and RACE.has(_current):
 		return
@@ -81,6 +108,7 @@ func next_race() -> void:
 
 
 func stop() -> void:
+	_want = ""
 	if _player:
 		_player.stop()
 	_current = ""
@@ -95,7 +123,7 @@ func _refill() -> void:
 
 
 func _play(path: String, loop: bool) -> void:
-	if _silent or path.is_empty():
+	if _silent or path.is_empty() or not _enabled:
 		return
 	if path == _current and _player.playing:
 		return    # уже играет — не начинать с начала (возврат в гараж)
@@ -126,7 +154,7 @@ func _swap(stream: AudioStream) -> void:
 
 ## Гоночный трек не зациклен — доиграл, ставим следующий из очереди.
 func _on_finished() -> void:
-	if _current != MENU:
+	if _enabled and _current != MENU:
 		next_race()
 
 

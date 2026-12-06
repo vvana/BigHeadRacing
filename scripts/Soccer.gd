@@ -473,6 +473,10 @@ func _on_goal(team: int) -> void:
 		_announcer.big(Loc.t("ГОЛ! Счёт %d : %d") % [_score[0], _score[1]], sub,
 				"teal" if team == 0 else "red")
 	FxKit.confetti_burst(self, _ball.global_position + Vector3.UP * 2.0)
+	# Вибрация: свой гол (команда 0 — команда игрока) сильнее, чужой слабее.
+	var hap := get_node_or_null("/root/Haptics")
+	if hap != null:
+		hap.buzz(260 if team == 0 else 120, 1.0 if team == 0 else 0.6)
 
 
 ## Возврат к кикоффу после гола: все по местам, мяч в центр, сразу игра.

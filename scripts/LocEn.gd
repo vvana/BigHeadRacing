@@ -244,6 +244,15 @@ const EN := {
 	"Авто — язык устройства: русский или английский.": "Auto — the device language: Russian or English.",
 	"АВТОМАТИЧЕСКИЙ ГАЗ: ВКЛ": "AUTO THROTTLE: ON",
 	"АВТОМАТИЧЕСКИЙ ГАЗ: ВЫКЛ": "AUTO THROTTLE: OFF",
+	"ЗВУК И ВИБРАЦИЯ": "SOUND & VIBRATION",
+	"МУЗЫКА: ВКЛ": "MUSIC: ON",
+	"МУЗЫКА: ВЫКЛ": "MUSIC: OFF",
+	"ЗВУКИ: ВКЛ": "SOUNDS: ON",
+	"ЗВУКИ: ВЫКЛ": "SOUNDS: OFF",
+	"ВИБРАЦИЯ: ВКЛ": "VIBRATION: ON",
+	"ВИБРАЦИЯ: ВЫКЛ": "VIBRATION: OFF",
+	"Звуки — щелчки кнопок. Вибрация — удары, взрывы, ускорения, старт и финиш.": "Sounds — button clicks. Vibration — hits, explosions, boosts, start and finish.",
+	"Звуки — щелчки кнопок.": "Sounds — button clicks.",
 	"Машина сама держит газ. Тормоз снимает газ и тормозит.": "The car holds the throttle itself. The brake releases it and brakes.",
 
 	# ---- Статистика ----

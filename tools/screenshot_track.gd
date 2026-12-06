@@ -135,7 +135,9 @@ func _run_detail(track: TrackBuilder) -> void:
 		get_tree().quit(1)
 		return
 	for child: Node in artwork.get_children():
-		var texture: Texture2D = child.material_override.albedo_texture
+		var material: Material = child.material_override
+		var texture: Texture2D = material.get_shader_parameter("albedo_texture") \
+				if material is ShaderMaterial else material.albedo_texture
 		if texture.get_size() != Vector2(1120, 1256):
 			push_error("Wrong detail texture size: " + texture.resource_path)
 			get_tree().quit(1)

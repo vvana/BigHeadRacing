@@ -1,0 +1,38 @@
+{
+  "tool": "Built-in image_gen",
+  "date": "2026-12-04",
+  "mode": "new reusable surface microdetail textures",
+  "shared_prompt": "Generate ONE seamless square tileable ground microdetail texture for a stylized low-poly isometric racing game. Strict orthographic top-down material swatch, evenly lit, no cast shadows, objects, horizon, perspective, depth gradient, border or text. Dense tiny clearly resolved 3–12 pixel details in a 1024×1024 square. Even average brightness, low contrast, hand-painted game environment. Repeats over an existing background as subtle high-frequency surface detail. No large features or identifiable objects.",
+  "themes": [
+    {
+      "kind": "grass",
+      "description": "Short cut meadow grass, tiny dry blades and sparse dirt grains. Muted medium olive and brown. Very small angular low-poly/painterly blades, flat ground material.",
+      "source": "grass.png"
+    },
+    {
+      "kind": "sand",
+      "description": "Fine warm ochre desert sand grains, tiny sparse angular pebbles, very subtle shallow wind ripples. Flat ground material.",
+      "source": "sand.png"
+    },
+    {
+      "kind": "neon",
+      "description": "Dark slate blue-grey urban concrete paving aggregate, tiny stone grains, extremely fine irregular hairline wear. Flat ground material. No visible slab borders or structural grid.",
+      "source": "neon.png"
+    },
+    {
+      "kind": "snow",
+      "description": "Fine white blue-grey packed snow crystals, tiny icy grain and sparse angular frost flakes. Flat ground material.",
+      "source": "snow.png"
+    },
+    {
+      "kind": "space",
+      "description": "Dark desaturated blue-purple asteroid rock micro-grain, minute mineral flecks and extremely fine surface pitting. Flat rock material, NOT a starscape, no stars or galaxies.",
+      "source": "space.png"
+    },
+    {
+      "kind": "district",
+      "description": "Autumn ground microtexture: very small ochre broken leaf fragments and grey-brown dirt grains, sparse muted green grass fibers. Flat ground material.",
+      "source": "district.png"
+    }
+  ]
+}

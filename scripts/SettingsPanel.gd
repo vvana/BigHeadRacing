@@ -3,7 +3,8 @@ extends PanelContainer
 ## НАСТРОЙКИ в гараже (29.09): на месте доски «АВТОПАРК». КАЧЕСТВО
 ## ГРАФИКИ (низкая / средняя / максимальная; в браузере раздела нет — там
 ## графика облегчена всегда), УПРАВЛЕНИЕ (автоматический газ, сторона руля
-## на экране телефона) и ЯЗЫК (05.10). Что именно меняет каждый уровень
+## на экране телефона), ЯЗЫК (05.10) и ЗВУК И ВИБРАЦИЯ (06.12: музыка,
+## звуки кнопок, вибрация телефона). Что именно меняет каждый уровень
 ## графики и почему — у GameState.gfx_quality. Выбор запоминается на
 ## устройстве (user://settings.cfg) и действует сразу: разрешение и свет
 ## гаража — на месте, свет и тени заезда — при его постройке; язык —
@@ -114,6 +115,23 @@ func rebuild() -> void:
 				else Loc.t("Кнопки руля слева, газ и тормоз справа.")))
 
 	_box.add_child(HSeparator.new())
+	_box.add_child(_label(Loc.t("ЗВУК И ВИБРАЦИЯ"), 14, UiKit.TEAL))
+	var sound_row := HBoxContainer.new()
+	sound_row.add_theme_constant_override("separation", 8)
+	_box.add_child(sound_row)
+	sound_row.add_child(_toggle(Loc.t("МУЗЫКА: ВКЛ"), Loc.t("МУЗЫКА: ВЫКЛ"),
+			GameState.music_on, _toggle_music, touch))
+	sound_row.add_child(_toggle(Loc.t("ЗВУКИ: ВКЛ"), Loc.t("ЗВУКИ: ВЫКЛ"),
+			GameState.sfx_on, _toggle_sfx, touch))
+	var hap := get_node_or_null("/root/Haptics")
+	if hap != null and hap.available():
+		sound_row.add_child(_toggle(Loc.t("ВИБРАЦИЯ: ВКЛ"), Loc.t("ВИБРАЦИЯ: ВЫКЛ"),
+				GameState.vibration_on, _toggle_vibration, touch))
+	_box.add_child(_text(Loc.t("Звуки — щелчки кнопок. Вибрация — удары, взрывы, ускорения, старт и финиш.")
+			if hap != null and hap.available()
+			else Loc.t("Звуки — щелчки кнопок.")))
+
+	_box.add_child(HSeparator.new())
 	# Заголовок сразу на двух языках: его должен найти и тот, кто не читает
 	# по-русски, а названия языков пишутся на самих этих языках.
 	_box.add_child(_label("ЯЗЫК / LANGUAGE", 14, UiKit.TEAL))
@@ -140,6 +158,39 @@ func _choice_row(names: Array, picked: int, touch: bool) -> HBoxContainer:
 		b.clip_text = true
 		row.add_child(b)
 	return row
+
+
+## Кнопка-переключатель: включено — жёлтая эмаль, выключено — сталь.
+func _toggle(on_txt: String, off_txt: String, on: bool, cb: Callable,
+		touch: bool) -> Button:
+	var b := Button.new()
+	b.text = on_txt if on else off_txt
+	UiKit.style_button(b, "yellow" if on else "steel", 17 if touch else 15, 8)
+	b.custom_minimum_size = Vector2(0, 76 if touch else 64)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	b.pressed.connect(cb)
+	return b
+
+
+func _toggle_music() -> void:
+	GameState.set_music_on(not GameState.music_on)
+	rebuild()
+
+
+func _toggle_sfx() -> void:
+	GameState.set_sfx_on(not GameState.sfx_on)
+	rebuild()
+
+
+func _toggle_vibration() -> void:
+	GameState.set_vibration_on(not GameState.vibration_on)
+	rebuild()
+	# Включили — сразу дать почувствовать.
+	if GameState.vibration_on:
+		var hap := get_node_or_null("/root/Haptics")
+		if hap != null:
+			hap.buzz(80, 0.7)
 
 
 func _text(txt: String) -> Label:

@@ -61,6 +61,8 @@ const WALL_ALIGN_FREE := deg_to_rad(10.0)  # угол к оси, который 
 ## (просьба 07.09), руль прочь от стены доворота не получает вовсе.
 const WALL_TURN_LOSS := 0.5
 const WALL_SPARK_PERIOD := 0.07         # искры о стену: сноп раз в столько с
+var _hap_wall_ms := -100000             # последнее касание борта (вибрация), мс
+var _hap_weapon := -1                   # оружие в руках в прошлый кадр (вибрация подбора)
 # Потолок визуального подъёма кузова (см. _animate_wheels и _body_lift).
 # 0.25 м хватает на самую глубокую просадку подвески; выше поднимать
 # нельзя — машина «поплывёт» над дорогой, а приседание на приземлении
@@ -1462,6 +1464,10 @@ func _physics_process(delta: float) -> void:
 	_protect_landing_speed(on_ground, delta)
 	if alive:
 		_bounce_off_cars()
+	# Приземление после настоящего прыжка (не подскока на кочке).
+	if on_ground and alive and _air_time > 0.45:
+		_haptic(int(40.0 + minf(_air_time, 1.5) * 50.0),
+				0.35 + minf(_air_time, 1.5) * 0.35)
 	_air_time = 0.0 if on_ground else _air_time + delta
 	_ground_time = _ground_time + delta if on_ground else 0.0
 	if alive and not on_ground:
@@ -1653,6 +1659,12 @@ func _tick_effects(delta: float) -> void:
 ## положение кузова (иначе на жёсткой посадке кузов доседал после клампа
 ## и колёса на кадр-два всё же ныряли под асфальт).
 func _process(delta: float) -> void:
+	# Вибрация подбора бонуса: оружие в руках сменилось на новое (так ловится
+	# и оффлайн-бокс, и подбор по сети — оружие своей машины приходит снимком).
+	if weapon != _hap_weapon:
+		if weapon >= 0 and is_player:
+			_haptic(30, 0.4)
+		_hap_weapon = weapon
 	# Тело шагает в физике (60 Гц), а МОДЕЛЬ каждый кадр рендера встаёт
 	# между двумя последними положениями тела — движение гладкое на любом
 	# fps (см. комментарий у _vis_prev). Раньше так вели только марионеток,
@@ -1849,6 +1861,7 @@ func _bounce_off_cars() -> void:
 		var closing := minf((other_vel - linear_velocity).dot(away), 20.0)
 		if closing > 0.5 and not shoved_already:
 			apply_central_impulse(away * closing * 0.4 * mass)
+			_haptic_hit(closing)
 			if other.net_role == NetRole.PUPPET:
 				# Помечаем контакт: если соперник пришлёт толчок-событие об
 				# этом же касании, apply_net_shove его отбросит как дубль.
@@ -1945,6 +1958,7 @@ func apply_net_shove(attacker: Car, dir: Vector3, closing: float,
 	# ≤ 8 м/с), закрутка в пределах ±3.
 	_ext_push_time = maxf(_ext_push_time, 0.3)
 	apply_central_impulse(dir * clampf(closing, 0.0, 20.0) * 0.4 * mass)
+	_haptic_hit(clampf(closing, 0.0, 20.0))
 	if absf(spin) > 0.15:
 		angular_velocity.y = clampf(
 				angular_velocity.y + clampf(spin, -3.0, 3.0), -3.0, 3.0)
@@ -3074,6 +3088,12 @@ func _wall_slide(delta: float) -> void:
 		# скорости; на сервере FxKit их и так не рисует.
 		_wall_spark_time -= delta
 		var hspeed := h.length()
+		# Вибрация — на ВЪЕЗД в борт (касания не было 0,35 с), а не всю
+		# тёрку: сила от скорости вдоль нормали к стене.
+		var now_ms := Time.get_ticks_msec()
+		if now_ms - _hap_wall_ms > 350:
+			_haptic_hit(maxf(absf(h.dot(n)) * 2.0, hspeed * 0.4))
+		_hap_wall_ms = now_ms
 		if _wall_spark_time <= 0.0 and hspeed > 3.0:
 			_wall_spark_time = WALL_SPARK_PERIOD
 			var at := axis_pos + n * wall_face
@@ -3246,6 +3266,26 @@ func notify_hit_by(attacker: Car, kind: int) -> void:
 		race.report_weapon_hit(attacker, self, kind)
 
 
+## ВИБРАЦИЯ телефона от событий СВОЕЙ машины (06.12, autoload Haptics).
+## Боты, марионетки и сервер не вибрируют; стенды без автозагрузок — тоже
+## (узла /root/Haptics там нет). По сети эффекты оружия доходят до своей
+## машины через Main._rx_fx теми же apply_*, поэтому хватает вызовов в них.
+func _haptic(ms: int, amp: float) -> void:
+	if not is_player or net_role == NetRole.PUPPET:
+		return
+	var h := get_node_or_null("/root/Haptics")
+	if h != null:
+		h.buzz(ms, amp)
+
+
+## Удар силой closing (м/с сближения): толчок машин, борт.
+func _haptic_hit(closing: float) -> void:
+	if closing < 2.0:
+		return
+	var k := clampf((closing - 2.0) / 14.0, 0.0, 1.0)
+	_haptic(int(lerpf(25.0, 110.0, k)), lerpf(0.3, 0.9, k))
+
+
 ## Откуда вылетает оружие: ПЕРЕДНЯЯ КРОМКА машины, а не её середина
 ## (просьба 04.09 — «выстрелы должны выходить от переднего края»). Все
 ## модели приведены к длине 3.2 м (CarModelLibrary.build), значит нос —
@@ -3269,6 +3309,8 @@ func use_weapon() -> void:
 	var _wd0 := Time.get_ticks_msec()
 	var kind := weapon
 	weapon = -1
+	_hap_weapon = -1
+	_haptic(35, 0.45)
 	# По сети выстрел считает сервер, но клиенты должны его УВИДЕТЬ:
 	# просим менеджера гонки разослать событие (вне сети — пустышка).
 	if race != null and race.has_method("net_broadcast_weapon"):
@@ -3690,6 +3732,7 @@ func destroy() -> void:
 		return
 	var _wd0 := Time.get_ticks_msec()
 	_forward_fx(NetFx.DESTROY)
+	_haptic(400, 1.0)
 	# И ВСЕМ ОСТАЛЬНЫМ — чтобы взрыв увидел не только владелец машины.
 	# Раньше третьи игроки не видели ни вспышки, ни мигания: у них машина
 	# просто «переставлялась» снимками и как будто ехала дальше.
@@ -3976,6 +4019,7 @@ func apply_boost(from_pad := false) -> void:
 		return
 	_forward_fx(NetFx.BOOST, [from_pad])
 	_boost_from_pad = from_pad
+	_haptic(50 if from_pad else 90, 0.5 if from_pad else 0.65)
 	# Ступени ускорения (08.09): I — дольше на 15 %, II и III — в полтора
 	# раза дольше (III вдобавок сильнее — см. fx_mult в _drive). Плита-
 	# ускоритель — без ступеней: это трасса, а не оружие игрока.
@@ -3996,6 +4040,7 @@ func apply_speed_cut(factor: float) -> void:
 	if not alive or is_shielded():
 		return
 	_forward_fx(NetFx.SLOW, [factor])
+	_haptic(120, 0.7)
 	linear_velocity.x *= factor
 	linear_velocity.z *= factor
 	_recent_hspeed *= factor
@@ -4007,6 +4052,7 @@ func apply_freeze(duration: float) -> void:
 	if not alive or is_shielded():
 		return
 	_forward_fx(NetFx.FREEZE, [duration])
+	_haptic(150, 0.6)
 	_freeze_time = maxf(_freeze_time, duration)
 	FxKit.snow_burst(get_parent(), global_position + Vector3.UP * 0.6)
 
@@ -4020,6 +4066,7 @@ func apply_scramble(duration: float) -> void:
 	if not alive or is_shielded():
 		return
 	_forward_fx(NetFx.SCRAMBLE, [duration])
+	_haptic(140, 0.6)
 	_scramble_time = maxf(_scramble_time, duration)
 	show_effect_icon(Weapons.SCRAMBLE, duration)
 	FxKit.ring(get_parent(), global_position, 3.0, Color(0.4, 0.95, 1.0))
@@ -4039,6 +4086,7 @@ func apply_oil_slow() -> void:
 	if not alive or _oil_slow_time > 0.0 or is_shielded():
 		return
 	_forward_fx(NetFx.OIL_SLOW)
+	_haptic(100, 0.5)
 	_oil_slow_time = OIL_SLOW_TIME
 	linear_velocity.x *= 0.6
 	linear_velocity.z *= 0.6
@@ -4363,6 +4411,7 @@ func apply_shield_slow() -> void:
 	if not alive or _oil_slow_time > 0.0 or is_shielded():
 		return
 	_forward_fx(NetFx.SHIELD_SLOW)
+	_haptic(100, 0.6)
 	_oil_slow_time = SHIELD_SLOW_TIME
 	linear_velocity.x *= 0.5
 	linear_velocity.z *= 0.5
@@ -4404,6 +4453,7 @@ func apply_oil_slip() -> void:
 	if not alive or _slip_time > 0.0 or is_shielded():
 		return
 	_forward_fx(NetFx.OIL)
+	_haptic(180, 0.7)
 	_slip_time = slip_duration
 	_bump_spin_time = slip_duration
 	_ext_push_time = slip_duration
@@ -4460,6 +4510,7 @@ func push_from_blast(dir: Vector3, power: float, spin := 0.0,
 	if not alive or is_shielded():
 		return
 	_forward_fx(NetFx.BLAST, [dir, power, spin, lift])
+	_haptic(220, 1.0)
 	_ext_push_time = maxf(_ext_push_time, 0.7)
 	_blast_time = maxf(_blast_time, 0.4)  # кап марионетки толчок не съедает
 	apply_central_impulse((dir + Vector3.UP * lift).normalized()

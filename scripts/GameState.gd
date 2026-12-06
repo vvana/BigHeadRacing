@@ -480,6 +480,32 @@ func set_steer_right(on: bool) -> void:
 	_save_setting("drive", "steer_right", steer_right)
 
 
+## ЗВУК И ВИБРАЦИЯ (06.12, настройки): музыка (Music), звуки кнопок
+## (UiSound) и вибрация телефона (Haptics). Всё включено по умолчанию.
+## Настройки устройства — в user://settings.cfg, раздел [sound].
+var music_on := true
+var sfx_on := true
+var vibration_on := true
+
+
+func set_music_on(on: bool) -> void:
+	music_on = on
+	_save_setting("sound", "music", music_on)
+	var m := get_node_or_null("/root/Music")
+	if m != null:
+		m.set_enabled(on)
+
+
+func set_sfx_on(on: bool) -> void:
+	sfx_on = on
+	_save_setting("sound", "sfx", sfx_on)
+
+
+func set_vibration_on(on: bool) -> void:
+	vibration_on = on
+	_save_setting("sound", "vibration", vibration_on)
+
+
 ## ЯЗЫК ИГРЫ (05.10, настройки): "" — авто (язык площадки в браузере, язык
 ## системы на остальных устройствах: русский, иначе английский), "ru" / "en"
 ## — выбор игрока. Применяет _apply_platform_lang.
@@ -514,6 +540,9 @@ func _load_settings() -> void:
 				GFX_LOW, GFX_MAX)
 		auto_gas = bool(cf.get_value("drive", "auto_gas", false))
 		steer_right = bool(cf.get_value("drive", "steer_right", false))
+		music_on = bool(cf.get_value("sound", "music", true))
+		sfx_on = bool(cf.get_value("sound", "sfx", true))
+		vibration_on = bool(cf.get_value("sound", "vibration", true))
 
 
 ## Выбрать уровень: запомнить и применить то, что меняется на ходу

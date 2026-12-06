@@ -1000,6 +1000,13 @@ func _pop_count(txt: String, color: Color) -> void:
 		return   # на сервере HUD не собирается
 	_count_label.text = txt
 	_count_label.add_theme_color_override("font_color", color)
+	# Вибрация отсчёта: цифры — короткий тычок, «GO!» — сильнее.
+	var hap := get_node_or_null("/root/Haptics")
+	if hap != null:
+		if txt == "GO!":
+			hap.buzz(140, 0.85)
+		else:
+			hap.buzz(40, 0.4)
 	_count_label.pivot_offset = _count_label.size * 0.5
 	_count_label.scale = Vector2(1.6, 1.6)
 	var tw := _count_label.create_tween()
@@ -1318,6 +1325,9 @@ func _show_finish(place: int) -> void:
 		return
 	_my_finished = true
 	GameState.platform_gameplay(false)   # Яндекс Игры: геймплей кончился
+	var hap := get_node_or_null("/root/Haptics")
+	if hap != null:
+		hap.buzz(260 if place == 1 else 150, 1.0 if place == 1 else 0.7)
 	if _count_label:
 		_count_label.visible = false
 	# Оффлайн-заезд — всегда «один против ботов»: итог в счёт адаптивной
@@ -3115,6 +3125,7 @@ func _client_tick(_delta: float) -> void:
 		# своего выстрела гасится в _rx_weapon_fx по kind и времени.
 		var kind := _car.weapon
 		if kind >= 0 and _car.alive:
+			_car._haptic(35, 0.45)   # отдача выстрела — сразу, как и картинка
 			var fwd := -_car.global_transform.basis.z
 			fwd.y = 0.0
 			if fwd.length_squared() > 1e-6:

@@ -12,6 +12,7 @@ const REGISTRATION = preload("res://assets/env/tracks/DistrictRegistration.gd")
 const TILE_GRID := Vector2i(4, 2)
 const TILE_PIXELS := Vector2(1672, 1880)
 const TILE_GUTTER := 8.0
+const ROADSIDE = preload("res://scripts/TrackRoadsideDetail.gd")
 # Native detail tiles: 1104x1240 plus an eight-pixel sampling gutter.
 const DETAIL_TILE_PIXELS := Vector2(1104, 1240)
 const DETAIL_PREFIXES := {
@@ -39,6 +40,7 @@ static func build(track: TrackBuilder, parent: Node3D) -> bool:
 			tiles.append(texture)
 	var basis := TrackDecor._iso_basis()
 	var rect := projection_rect(track, basis)
+	var roadside := ROADSIDE.prepare(track, basis, rect)
 	var artwork := Node3D.new()
 	artwork.name = "TrackArtwork"
 	artwork.transform = Transform3D(basis,
@@ -50,7 +52,7 @@ static func build(track: TrackBuilder, parent: Node3D) -> bool:
 			mesh.name = "Tile_%d_%d" % [column, row]
 			mesh.mesh = _mesh(track.kind, rect, Vector2i(column, row))
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mesh.material_override = _material(tiles[row * TILE_GRID.x + column])
+			mesh.material_override = _material(tiles[row * TILE_GRID.x + column], roadside)
 			artwork.add_child(mesh)
 	if track.kind == TrackBuilder.KIND_DISTRICT:
 		_build_overhead(parent, null, rect, basis, tiles)
@@ -58,7 +60,9 @@ static func build(track: TrackBuilder, parent: Node3D) -> bool:
 	return true
 
 
-static func _material(texture: Texture2D) -> StandardMaterial3D:
+static func _material(texture: Texture2D, roadside: Dictionary = {}) -> Material:
+	if not roadside.is_empty():
+		return ROADSIDE.material(texture, roadside)
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = texture
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
